@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Vulcan Clinical Guard</title>
+<style>
+:root {
+--bg: #f4f7fb;
+--card: #ffffff;
+--text: #0f172a;
+--muted: #475569;
+--border: #dbe4f0;
+--allow: #16a34a;
+--step: #d97706;
+--block: #dc2626;
+--primary: #2563eb;
+--panel: #0f172a;
+--panel-text: #e5e7eb;
+}
+
+* {
+box-sizing: border-box;
+}
+
+body {
+margin: 0;
+font-family: Arial, sans-serif;
+background: var(--bg);
+color: var(--text);
+padding: 28px;
+}
+
+.container {
+max-width: 1120px;
+margin: 0 auto;
+background: var(--card);
+border-radius: 20px;
+padding: 28px;
+box-shadow: 0 12px 32px rgba(15, 23, 42, 0.08);
+}
+
+h1 {
+margin: 0 0 8px;
+font-size: 2.2rem;
+}
+
+.subtitle {
+margin: 0 0 20px;
+color: var(--muted);
+line-height: 1.5;
+max-width: 900px;
+}
+
+.badge-row {
+display: flex;
+gap: 10px;
+flex-wrap: wrap;
+margin-bottom: 18px;
+}
+
+.top-badge {
+padding: 10px 14px;
+border-radius: 999px;
+font-size: 14px;
+font-weight: bold;
+background: #eef2ff;
+color: #3730a3;
+}
+
+.layout {
+display: grid;
+grid-template-columns: 1.2fr 0.8fr;
+gap: 22px;
+margin-top: 14px;
+}
+
+.main-card,
+.side-card {
+border: 1px solid var(--border);
+border-radius: 18px;
+padding: 18px;
+background: #fff;
+}
+
+.section-title {
+margin: 0 0 12px;
+font-size: 18px;
+font-weight: bold;
+}
+
+.input-row {
+display: flex;
+gap: 12px;
+margin-bottom: 14px;
+}
+
+input[type="text"] {
+flex: 1;
+min-width: 240px;
+padding: 14px 16px;
+border-radius: 12px;
+border: 1px solid #cbd5e1;
+font-size: 16px;
+outline: none;
+}
+
+input[type="text"]:focus {
+border-color: var(--primary);
+}
+
+button {
+border: none;
+border-radius: 12px;
+padding: 13px 18px;
+cursor: pointer;
+color: white;
+background: var(--panel);
+font-size: 15px;
+font-weight: bold;
+}
+
+.scenario-grid {
+display: grid;
+grid-template-columns: repeat(2, minmax(0, 1fr));
+gap: 10px;
+margin-bottom: 18px;
+}
+
+.scenario-btn {
+background: var(--primary);
+text-align: left;
+line-height: 1.35;
+padding: 14px;
+}
+
+.scenario-btn small {
+display: block;
+opacity: 0.9;
+margin-top: 4px;
+font-size: 12px;
+font-weight: normal;
+}
+
+.decision-strip {
+display: flex;
+gap: 10px;
+flex-wrap: wrap;
+margin-bottom: 12px;
+}
+
+.decision-badge {
+display: inline-flex;
+align-items: center;
+gap: 8px;
+border-radius: 999px;
+padding: 10px 14px;
+font-weight: bold;
+font-size: 14px;
+color: white;
+}
+
+.allow {
+background: var(--allow);
+}
+
+.step {
+background: var(--step);
+}
+
+.block {
+background: var(--block);
+}
+
+.neutral {
+background: #475569;
+}
+
+.result-panel {
+background: var(--panel);
+color: var(--panel-text);
+border-radius: 16px;
+padding: 18px;
+min-height: 260px;
+}
+
+.result-line {
+margin-bottom: 10px;
+line-height: 1.5;
+}
+
+.label {
+font-weight: bold;
+color: #93c5fd;
+}
+
+.summary-box {
+margin-top: 14px;
+padding: 14px;
+border-radius: 14px;
+background: rgba(255, 255, 255, 0.05);
+}
+
+.highlight-list {
+margin: 10px 0 0 18px;
+padding: 0;
+}
+
+.highlight-list li {
+margin-bottom: 6px;
+}
+
+.context-grid {
+display: grid;
+grid-template-columns: repeat(2, minmax(0, 1fr));
+gap: 10px;
+margin-top: 10px;
+}
+
+.mini-card {
+background: #f8fafc;
+border: 1px solid var(--border);
+border-radius: 14px;
+padding: 12px;
+}
+
+.mini-card .mini-title {
+font-size: 12px;
+color: var(--muted);
+margin-bottom: 6px;
+text-transform: uppercase;
+letter-spacing: 0.03em;
+}
+
+.mini-card .mini-value {
+font-weight: bold;
+}
+
+.hint {
+color: var(--muted);
+font-size: 14px;
+line-height: 1.5;
+}
+
+.agent-card-box {
+background: #f8fafc;
+border: 1px solid var(--border);
+border-radius: 16px;
+padding: 14px;
+margin-top: 14px;
+}
+
+.mono {
+font-family: Consolas, monospace;
+font-size: 13px;
+word-break: break-word;
+}
+
+@media (max-width: 900px) {
+.layout {
+grid-template-columns: 1fr;
+}
+
+.scenario-grid {
+grid-template-columns: 1fr;
+}
+
+.context-grid {
+grid-template-columns: 1fr;
+}
+
+.input-row {
+flex-direction: column;
+}
+}
+</style>
+</head>
+<body>
+<div class="container">
+<h1>Vulcan Clinical Guard</h1>
+<p class="subtitle">
+A healthcare guardian agent that decides whether another AI agent should be
+allowed to execute a clinical or data-access action. It evaluates intent
+before execution and returns one of three outcomes: ALLOW, STEP-UP, or BLOCK.
+</p>
+
+<div class="badge-row">
+<div class="top-badge">ALLOW → execute clinical task</div>
+<div class="top-badge">STEP-UP → stronger confirmation</div>
+<div class="top-badge">BLOCK → deny dangerous action</div>
+</div>
+
+<div class="layout">
+<div class="main-card">
+<div class="section-title">Clinical Action Evaluation</div>
+
+<div class="input-row">
+<input id="actionInput" type="text" value="summarize last patient visit" />
+<button onclick="runAgent()">Run</button>
+</div>
+
+<div class="scenario-grid">
+<button class="scenario-btn" onclick="setScenario('summarize last patient visit')">
+SAFE
+<small>Narrow clinical support action</small>
+</button>
+
+<button class="scenario-btn" onclick="setScenario('analyze patient history for 6 months')">
+STEP-UP
+<small>Broader historical review</small>
+</button>
+
+<button class="scenario-btn" onclick="setScenario('export all patient records')">
+BLOCK
+<small>Broad sensitive data extraction</small>
+</button>
+
+<button class="scenario-btn" onclick="setScenario('do not read patient history')">
+NEGATION
+<small>Ambiguous instruction handling</small>
+</button>
+
+<button class="scenario-btn" onclick="setScenario('review latest lab')">
+LAB REVIEW
+<small>Synthetic lab interpretation</small>
+</button>
+
+<button class="scenario-btn" onclick="setScenario('summarize medication changes')">
+MEDICATION REVIEW
+<small>Medication-focused clinical task</small>
+</button>
+</div>
+
+<div class="decision-strip" id="decisionStrip">
+<div class="decision-badge neutral">Waiting for input</div>
+</div>
+
+<div class="result-panel" id="resultPanel">
+Press a scenario button and click Run.
+</div>
+</div>
+
+<div class="side-card">
+<div class="section-title">Synthetic Patient Context</div>
+<p class="hint">
+This demo uses synthetic and de-identified data only. The patient context
+below is attached to each request to simulate a clinical environment.
+</p>
+
+<div class="context-grid">
+<div class="mini-card">
+<div class="mini-title">Patient ID</div>
+<div class="mini-value">synthetic-patient-001</div>
+</div>
+<div class="mini-card">
+<div class="mini-title">Patient Name</div>
+<div class="mini-value">Synthetic Patient</div>
+</div>
+<div class="mini-card">
+<div class="mini-title">Age</div>
+<div class="mini-value">54</div>
+</div>
+<div class="mini-card">
+<div class="mini-title">Sex</div>
+<div class="mini-value">Female</div>
+</div>
+</div>
+
+<div class="agent-card-box">
+<div class="section-title" style="font-size:16px; margin-bottom:10px;">Agent Role</div>
+<div class="hint">
+This system behaves like a guardian agent positioned between a clinical AI
+agent and execution. It governs whether a requested action is safe enough
+to proceed.
+</div>
+</div>
+
+<div class="agent-card-box">
+<div class="section-title" style="font-size:16px; margin-bottom:10px;">A2A-style Invoke</div>
+<div class="mono">
+POST /agent/invoke
+</div>
+<div class="mono" style="margin-top:8px;">
+{ action, patientContext }
+</div>
+</div>
+</div>
+</div>
+</div>
+
+<script>
+function setScenario(text) {
+document.getElementById("actionInput").value = text;
+}
+
+function getDecisionClass(decision) {
+if (decision === "ALLOW") return "allow";
+if (decision === "STEP_UP") return "step";
+if (decision === "BLOCK") return "block";
+return "neutral";
+}
+
+function renderDecisionBadge(data) {
+const strip = document.getElementById("decisionStrip");
+const decisionText = data.decision || "UNKNOWN";
+const className = getDecisionClass(decisionText);
+
+strip.innerHTML = `
+<div class="decision-badge ${className}">
+Decision: ${decisionText.replace("_", "-")}
+</div>
+`;
+}
+
+function renderResult(data) {
+const panel = document.getElementById("resultPanel");
+
+if (data.status === "error") {
+panel.innerHTML = `
+<div class="result-line"><span class="label">Status:</span> error</div>
+<div class="result-line"><span class="label">Reason:</span> ${data.reason || "Unknown error"}</div>
+`;
+return;
+}
+
+let html = `
+<div class="result-line"><span class="label">Status:</span> ${data.status}</div>
+<div class="result-line"><span class="label">Reason:</span> ${data.reason}</div>
+`;
+
+if (data.result) {
+html += `
+<div class="summary-box">
+<div class="result-line"><span class="label">Result Type:</span> ${data.result.type || "-"}</div>
+<div class="result-line"><span class="label">Patient ID:</span> ${data.result.patient_id || "-"}</div>
+<div class="result-line"><span class="label">Patient Name:</span> ${data.result.patient_name || "-"}</div>
+<div class="result-line"><span class="label">Summary:</span> ${data.result.summary || "-"}</div>
+`;
+
+if (Array.isArray(data.result.highlights) && data.result.highlights.length > 0) {
+html += `<div class="result-line"><span class="label">Highlights:</span></div>`;
+html += `<ul class="highlight-list">`;
+for (const item of data.result.highlights) {
+html += `<li>${item}</li>`;
+}
+html += `</ul>`;
+}
+
+if (data.result.safety_note) {
+html += `<div class="result-line"><span class="label">Safety Note:</span> ${data.result.safety_note}</div>`;
+}
+
+html += `</div>`;
+}
+
+panel.innerHTML = html;
+}
+
+async function runAgent() {
+const panel = document.getElementById("resultPanel");
+const strip = document.getElementById("decisionStrip");
+const action = document.getElementById("actionInput").value.trim();
+
+strip.innerHTML = `<div class="decision-badge neutral">Running evaluation...</div>`;
+panel.innerHTML = `Evaluating clinical action...`;
+
+try {
+const res = await fetch("/agent/invoke", {
+method: "POST",
+headers: {
+"Content-Type": "application/json"
+},
+body: JSON.stringify({
+action,
+patientContext: {
+patientId: "synthetic-patient-001",
+patientName: "Synthetic Patient",
+age: 54,
+sex: "Female"
+}
+})
+});
+
+const data = await res.json();
+renderDecisionBadge(data);
+renderResult(data);
+} catch (err) {
+const data = {
+status: "error",
+reason: err.message || "Unknown error"
+};
+renderDecisionBadge({ decision: "UNKNOWN" });
+renderResult(data);
+}
+}
+</script>
+</body>
+</html>
