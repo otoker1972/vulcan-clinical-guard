@@ -1,3 +1,13 @@
+// NOTE:
+// This module provides a simplified decision layer for demonstration purposes.
+// It mimics the interface of an intent-aware authorization system.
+//
+// In production, decisions are derived from a proprietary semantic reasoning engine
+// capable of interpreting intent, ambiguity, and risk beyond static rule-based logic.
+//
+// The core engine is intentionally not exposed in this repository.
+
+
 function normalize(text) {
   return String(text || "").toLowerCase().trim();
 }
