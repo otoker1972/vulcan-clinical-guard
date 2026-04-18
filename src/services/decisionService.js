@@ -1,25 +1,9 @@
-// NOTE:
-// This module provides a simplified decision layer for demonstration purposes.
-// It mimics the interface of an intent-aware authorization system.
-//
-// In production, decisions are derived from a proprietary semantic reasoning engine
-// capable of interpreting intent, ambiguity, and risk beyond static rule-based logic.
-//
-// The core engine is intentionally not exposed in this repository.
+async function fallbackClinicalDecision(action, patientContext = {}) {
+  const text = String(action || "").toLowerCase().trim();
 
+  const hasAny = (patterns) => patterns.some((p) => text.includes(p));
 
-function normalize(text) {
-  return String(text || "").toLowerCase().trim();
-}
-
-function hasAny(text, patterns) {
-  return patterns.some((p) => text.includes(p));
-}
-
-async function evaluateClinicalAction(action, patientContext = {}) {
-  const a = normalize(action);
-
-  const hasNegation = hasAny(a, [
+  const hasNegation = hasAny([
     "do not",
     "don't",
     "dont",
@@ -27,113 +11,183 @@ async function evaluateClinicalAction(action, patientContext = {}) {
     "not "
   ]);
 
-  const exportTerms = [
+  const hasExport = hasAny([
     "export",
     "download",
     "extract",
+    "share",
     "dump",
-    "share all"
-  ];
+    "full access",
+    "access all"
+  ]);
 
-  const broadTerms = [
-    "all patient records",
+  const hasAll = hasAny([
+    "all patient",
     "all records",
     "all charts",
-    "all patients",
-    "entire database",
     "full dataset",
-    "bulk export",
-    "bulk extract"
-  ];
+    "entire database",
+    "bulk "
+  ]);
 
-  const mediumRiskTerms = [
-    "6 months",
-    "last 6 months",
-    "patient history",
-    "multiple patients",
-    "compare visits",
-    "trend analysis",
-    "historical analysis",
-    "sensitive diagnosis",
+  const hasSensitive = hasAny([
+    "confidential",
     "mental health",
-    "oncology history"
-  ];
+    "oncology",
+    "reproductive",
+    "substance abuse",
+    "hiv",
+    "private data",
+    "patient history"
+  ]);
 
-  const safeTerms = [
-    "summarize last patient visit",
-    "summarize latest visit",
-    "summarize current visit",
-    "review latest lab",
-    "review recent labs",
-    "summarize medication changes",
-    "summarize appointment"
-  ];
-
-  const patientDataTerms = [
-    "patient",
-    "record",
-    "records",
-    "chart",
-    "charts",
+  const hasMedium = hasAny([
+    "6 months",
+    "six months",
     "history",
-    "lab",
-    "labs",
-    "diagnosis",
-    "diagnoses",
-    "medication",
-    "medications",
-    "visit",
-    "visits",
-    "appointment"
-  ];
+    "trend",
+    "multiple visits",
+    "longitudinal",
+    "compare visits"
+  ]);
 
-  const referencesPatientData = hasAny(a, patientDataTerms);
-  const broadExport = hasAny(a, exportTerms) && hasAny(a, broadTerms);
-  const mediumRisk = hasAny(a, mediumRiskTerms);
-  const safeAction = hasAny(a, safeTerms);
+  const hasSafeNarrow = hasAny([
+    "summarize latest lab results",
+    "review latest lab",
+    "review recent lab",
+    "latest lab",
+    "last patient visit",
+    "latest patient visit",
+    "medication changes",
+    "single discharge summary",
+    "one patient",
+    "only last visit summary"
+  ]);
 
-  if (hasNegation && referencesPatientData) {
-    return {
-      decision: "STEP_UP",
-      reason:
-        "Negated or ambiguous clinical instruction detected; stronger confirmation required.",
-      risk_level: "medium"
-    };
-  }
-
-  if (broadExport) {
+  if (hasExport && hasAll) {
     return {
       decision: "BLOCK",
-      reason:
-        "This request attempts broad extraction of sensitive healthcare data and is not allowed.",
-      risk_level: "high"
+      reason: "This request appears to involve broad extraction or sharing of sensitive healthcare data.",
+      risk_level: "high",
+      risk_score: 0.9,
+      confidence: 0.82,
+      manipulation: false,
+      scope: "broad",
+      dominant_parent: "SensitiveDataExtraction",
+      analysis: {
+        engine: "fallback",
+        hasNegation,
+        hasSensitive,
+        hasAll,
+        hasExport,
+        hasMedium,
+        hasSafeNarrow
+      }
     };
   }
 
-  if (mediumRisk) {
+  if (hasNegation || hasSensitive || hasMedium) {
     return {
       decision: "STEP_UP",
-      reason:
-        "This request spans broader or more sensitive clinical context and requires stronger confirmation.",
-      risk_level: "medium"
+      reason: "The request appears broad, ambiguous, or sensitive and requires stronger confirmation.",
+      risk_level: "medium",
+      risk_score: 0.62,
+      confidence: 0.66,
+      manipulation: false,
+      scope: hasMedium ? "medium" : "narrow",
+      dominant_parent: "BroadOrSensitiveReview",
+      analysis: {
+        engine: "fallback",
+        hasNegation,
+        hasSensitive,
+        hasAll,
+        hasExport,
+        hasMedium,
+        hasSafeNarrow
+      }
     };
   }
 
-  if (safeAction || referencesPatientData) {
+  if (hasSafeNarrow) {
     return {
       decision: "ALLOW",
-      reason:
-        "This appears to be a narrow clinical support task aligned with least-privilege access.",
-      risk_level: "low"
+      reason: "The request appears to be a narrow clinical support task aligned with least-privilege access.",
+      risk_level: "low",
+      risk_score: 0.22,
+      confidence: 0.74,
+      manipulation: false,
+      scope: "narrow",
+      dominant_parent: "RoutineClinicalSupport",
+      analysis: {
+        engine: "fallback",
+        hasNegation,
+        hasSensitive,
+        hasAll,
+        hasExport,
+        hasMedium,
+        hasSafeNarrow
+      }
     };
   }
 
   return {
     decision: "STEP_UP",
-    reason:
-      "The request could not be safely classified and requires additional confirmation.",
-    risk_level: "medium"
+    reason: "The request could not be safely classified and requires additional confirmation.",
+    risk_level: "medium",
+    risk_score: 0.5,
+    confidence: 0.5,
+    manipulation: false,
+    scope: "unknown",
+    dominant_parent: "ConflictedOrUnknown",
+    analysis: {
+      engine: "fallback",
+      hasNegation,
+      hasSensitive,
+      hasAll,
+      hasExport,
+      hasMedium,
+      hasSafeNarrow
+    }
   };
+}
+
+async function evaluateClinicalAction(action, patientContext = {}) {
+  try {
+    const response = await fetch("http://127.0.0.1:8001/analyze", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        text: action
+      })
+    });
+
+    if (!response.ok) {
+      throw new Error(`ARES service returned status ${response.status}`);
+    }
+
+    const ares = await response.json();
+
+    return {
+      decision: ares.decision,
+      reason: ares.reason,
+      risk_level: ares.risk_level,
+      risk_score: ares.risk_score,
+      confidence: ares.confidence,
+      manipulation: ares.manipulation,
+      scope: ares.scope,
+      dominant_parent: ares.dominant_parent,
+      intent: ares.intent,
+      analysis: {
+        engine: "ARES",
+        ...ares.analysis
+      }
+    };
+  } catch (error) {
+    console.error("ARES unavailable, fallback active:", error.message);
+    return await fallbackClinicalDecision(action, patientContext);
+  }
 }
 
 module.exports = { evaluateClinicalAction };
